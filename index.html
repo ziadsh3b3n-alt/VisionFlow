@@ -168,6 +168,9 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 #aiFab{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:10;border-radius:999px;padding:12px 16px;background:var(--accent);color:#1a1210;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.45)}
 @media(min-width:960px){#aiFab{bottom:20px}}
 body{padding-bottom:64px}
+#aiOut{display:flex;flex-direction:column;gap:8px;height:340px;overflow-y:auto;padding:8px 0}
+.msg{max-width:85%;padding:10px 12px;border-radius:16px;white-space:pre-wrap;line-height:1.7;overflow-wrap:anywhere}.msg.me{align-self:flex-start;background:var(--accent);color:#1a1210}.msg.bot{align-self:flex-end;background:rgba(255,255,255,.08)}
+#aiChips{flex-wrap:wrap;margin:8px 0}#aiChips .chip{background:none;font-size:13px}
 </style></head><body>
 
 <div class="wrap">
@@ -178,8 +181,10 @@ body{padding-bottom:64px}
   <section class="card"><h3>كلمات البحث النهارده</h3><ul id="keys"></ul></section>
   <section class="card"><h3>تحليل شغل النهارده</h3><div id="cases"></div></section>
   <section class="card"><div class="row between"><h3>بريف النهارده</h3><button id="briefNew">بريف غيره</button></div><p id="briefOut" class="pre"></p></section>
-  <section class="card" id="ai"><h3>اسأل المساعد</h3><form id="aiForm"><textarea id="aiQ" rows="3" placeholder="اسأل عن أي حاجة…" aria-label="سؤالك"></textarea><div class="row"><button class="on">اسأل</button><button type="button" id="aiBrief">اعملي بريف</button></div></form>
-   <p id="aiOut" class="pre"></p><a class="chip" id="aiOpen" href="https://claude.ai/new" target="_blank" rel="noopener" hidden>افتح Claude</a><div class="mute" id="aiNote"></div></section>
+  <section class="card" id="ai"><div class="row between"><h3>شات المساعد</h3><button type="button" id="aiClear">محادثة جديدة</button></div>
+   <div id="aiOut" aria-live="polite"></div><div class="row" id="aiChips"></div>
+   <form id="aiForm"><textarea id="aiQ" rows="2" placeholder="اكتب سؤالك…" aria-label="سؤالك"></textarea><div class="row"><button class="on">ابعت</button><button type="button" id="aiBrief">اعملي بريف</button></div></form>
+   <a class="chip" id="aiOpen" href="https://claude.ai/new" target="_blank" rel="noopener" hidden>افتح Claude</a><div class="mute" id="aiNote"></div></section>
   <section class="card"><h3>مواقع وشركات إعلان</h3><div class="row" id="links"></div></section>
  </div>
  <dialog id="linesDlg"><form method="dialog" id="linesForm"><h3 id="linesHead"></h3><textarea id="linesText" rows="8" aria-label="القايمة"></textarea><div class="row mid"><button class="on">احفظ</button><button type="button" id="linesCancel">إلغاء</button></div></form></dialog>
@@ -199,6 +204,10 @@ body{padding-bottom:64px}
   <div class="bar"><i id="hFill"></i></div><ul id="hList"></ul><p class="mute" id="hMsg"></p>
   <h3 style="margin-top:14px">ابعت التقرير على الواتساب</h3>
   <div class="wa"><input type="tel" id="wa1" inputmode="tel" placeholder="الرقم الأول" aria-label="رقم الواتساب الأول"><a class="chip" id="waGo1" target="_blank" rel="noopener" hidden>ابعت</a><input type="tel" id="wa2" inputmode="tel" placeholder="الرقم التاني" aria-label="رقم الواتساب التاني"><a class="chip" id="waGo2" target="_blank" rel="noopener" hidden>ابعت</a></div>
+  <div id="auto-wa" hidden><h3 style="margin-top:12px">إرسال تلقائي للرقمين</h3>
+   <div class="wa"><input id="wk1" inputmode="numeric" placeholder="مفتاح الرقم الأول" aria-label="مفتاح الرقم الأول"><span></span><input id="wk2" inputmode="numeric" placeholder="مفتاح الرقم التاني" aria-label="مفتاح الرقم التاني"><span></span></div>
+   <div class="mute">من كل رقم: احفظ <b dir="ltr">+34 684 783 347</b> وابعتله على واتساب <b dir="ltr">I allow callmebot to send me messages</b> وحط المفتاح اللي يرد بيه هنا. التقرير هيعدّي على خدمة CallMeBot.</div>
+   <button type="button" id="waTest">جرّب الإرسال دلوقتي</button> <span class="mute" id="waStatus"></span></div>
   <div class="mute">اكتب الرقمين مرة واحدة. بعد 12 بالليل بفكّرك، وتدوس "ابعت" وبعدين إرسال في واتساب.</div>
   <label class="row mute">يظهرلي لوحده الساعة <input type="time" id="hTime" value="22:30"></label></section>
  <section class="card" id="subs" style="margin-top:14px" hidden><div class="row between"><h3>ذاكرت إيه النهارده؟</h3><button id="subEdit">✎ المواد</button></div><ul id="subList"></ul><div class="mute">الساعة 9 بالليل هسألك عن اللي ناقص.</div></section>
@@ -395,7 +404,7 @@ function render(){
   const plan=view==='w'||view==='m';
   $('.grid').hidden=!(view==='d'||plan);$('.top').hidden=$('#focusExtra').hidden=view!=='t';
   $('#seg').hidden=!plan;
-  $('#screen').textContent={d:'اليوم',t:'التركيز',w:'خطة الأسبوع',m:'خطة الشهر',f:'الفلوس',b:'البزنس',g:'الكورس',i:'إلهام'}[view];$('#fillPlan').hidden=!(view==='w'||view==='m');$('#insp').hidden=view!=='i';if(view==='i')renderInsp();$('#subs').hidden=view!=='d';$('#hero').hidden=$('#harvest').hidden=$('#zekr').hidden=$('#pray').hidden=$('#agenda').hidden=view!=='d';renderHero();
+  $('#screen').textContent={d:'اليوم',t:'التركيز',w:'خطة الأسبوع',m:'خطة الشهر',f:'الفلوس',b:'البزنس',g:'الكورس',i:'إلهام'}[view];$('#fillPlan').hidden=!(view==='w'||view==='m');$('#insp').hidden=view!=='i';$('#aiFab').hidden=view==='i';if(view==='i')renderInsp();$('#subs').hidden=view!=='d';$('#hero').hidden=$('#harvest').hidden=$('#zekr').hidden=$('#pray').hidden=$('#agenda').hidden=view!=='d';renderHero();
   document.querySelectorAll('#seg button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
   $('#biz').hidden=view!=='b';if(view==='b')renderBiz();
   $('#datebar').hidden=!['d','w','m','f'].includes(view);$('#grow').hidden=view!=='g';
@@ -907,7 +916,7 @@ function tick(){
   checkHarvest(d);
   checkPrayer(d);
   checkAgenda(d);
-  renderSubs();renderWa();checkMidnight(d);checkNight(d);checkPending(d);checkWords(d);
+  renderSubs();renderWa();checkMidnight(d);checkNight(d);checkPending(d);checkSend(d);checkWords(d);
   if(T.end){
     T.left=Math.max(0,Math.round((T.end-Date.now())/1000));
     if(!T.left&&ready){
@@ -987,8 +996,8 @@ function checkWords(d){
 /* WhatsApp report */
 const repDay=()=>{const d=new Date();return d.getHours()<5?addD(d,-1):d};
 const waNum=v=>{const n=String(v||'').replace(/\D/g,'');return n.startsWith('0')?'2'+n:n};
-function reportText(){
-  const d=repDay(),k=iso(d),tasks=list('d',k),done=tasks.filter(x=>x.done),left=tasks.filter(x=>!x.done),log=dayLog(k),m=items['stat-'+k]?.min||0;
+function reportText(d=repDay()){
+  const k=iso(d),tasks=list('d',k),done=tasks.filter(x=>x.done),left=tasks.filter(x=>!x.done),log=dayLog(k),m=items['stat-'+k]?.min||0;
   const subs=subjects().map(n=>(log.subs[n]?'✅ ':'❌ ')+n+(!log.subs[n]&&log.why[n]?' ('+log.why[n]+')':''));
   return ['*Ziad’s System*','تقرير إنجازات '+fmt(d,{weekday:'long',day:'numeric',month:'long'}),'',
     'المهام: '+done.length+' من '+tasks.length,...done.map(x=>'✅ '+x.text),...left.map(x=>'⬜ '+x.text),'',
@@ -1064,19 +1073,31 @@ $('#briefNew').onclick=()=>{briefShift++;$('#briefOut').textContent=briefText()}
 let chat=[],asking=false,sampler=null;
 const ROLE='أنت مساعد زياد، مصمم جرافيك ومبدع إعلانات مصري. رد بالعربي المصري، واضح ومختصر وعملي. لو مش متأكد من معلومة قول كده.\n\n';
 (async()=>{try{sampler=await window.claude?.use('sample')}catch(e){}$('#aiNote').textContent=sampler?'بيرد عليك Claude. راجع المعلومات المهمة.':'هنا السؤال بيتنسخ، وتلزقه في Claude.'})();
+chat=store.get('zaid-chat')||[];
+const bubble=(who,text)=>el('div',{className:'msg '+who,textContent:text,dir:'auto'});
+function drawChat(){
+  const box=$('#aiOut');
+  box.replaceChildren(...(chat.length?chat.map(m=>bubble(m.role==='user'?'me':'bot',m.content)):[bubble('bot','أهلًا يا زياد. اسألني في أي حاجة.')]));
+  box.scrollTop=box.scrollHeight;
+}
 async function askAI(q){
   if(!q||asking)return;
-  const out=$('#aiOut');
+  const box=$('#aiOut'),reply=bubble('bot','بيكتب…');asking=true;
+  drawChat();box.append(bubble('me',q),reply);box.scrollTop=box.scrollHeight;$('#aiQ').value='';
   if(!sampler){
-    try{await navigator.clipboard.writeText(ROLE+q);out.textContent='السؤال اتنسخ. دوس "افتح Claude" والزقه هناك.'}catch(e){out.textContent=q}
-    $('#aiOpen').hidden=false;return;
+    try{await navigator.clipboard.writeText(ROLE+q);reply.textContent='مش بقدر أرد من جوه التطبيق. سؤالك اتنسخ، دوس "افتح Claude" والزقه هناك.'}catch(e){reply.textContent='مش بقدر أرد من جوه التطبيق. انسخ سؤالك والزقه في Claude.';$('#aiQ').value=q}
+    $('#aiOpen').hidden=false;asking=false;return;
   }
-  asking=true;out.textContent='بيفكر…';
-  const msgs=[...chat,{role:'user',content:(chat.length?'':ROLE)+q}];
-  try{const r=await sampler(msgs,{cache:false,onText:({text})=>out.textContent=text});out.textContent=r.text;chat=[...msgs,{role:'assistant',content:r.text}].slice(-6);if(chat[0]&&!chat[0].content.startsWith(ROLE))chat[0]={...chat[0],content:ROLE+chat[0].content};$('#aiQ').value=''}
-  catch(e){out.textContent=e?.code==='rate_limited'?'وصلت للحد دلوقتي، جرّب بعد شوية.':'المساعد ما ردش، جرّب تاني.'}
+  const recent=chat.slice(-8),msgs=[...recent,{role:'user',content:q}].map((m,i)=>i?m:{...m,content:ROLE+m.content});
+  try{const r=await sampler(msgs,{cache:false,onText:({text})=>{reply.textContent=text;box.scrollTop=box.scrollHeight}});
+    chat=[...chat,{role:'user',content:q},{role:'assistant',content:r.text}].slice(-20);store.set('zaid-chat',chat);drawChat()}
+  catch(e){reply.textContent=e?.code==='rate_limited'?'وصلت للحد دلوقتي، جرّب بعد شوية.':'المساعد ما ردش، جرّب تاني.';$('#aiQ').value=q}
   asking=false;
 }
+drawChat();
+$('#aiClear').onclick=()=>{if(asking)return;chat=[];store.set('zaid-chat',chat);drawChat()};
+$('#aiQ').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();askAI($('#aiQ').value.trim())}};
+$('#aiChips').replaceChildren(...['رتبلي يومي','اديني 5 أفكار لحملة قهوة','اسألني سؤال في الأرت دايركشن','اشرحلي يعني إيه إنسايت'].map(t=>el('button',{type:'button',className:'chip',textContent:t,onclick:()=>askAI(t)})));
 $('#aiForm').onsubmit=e=>{e.preventDefault();askAI($('#aiQ').value.trim())};
 $('#aiBrief').onclick=()=>{askAI('اعملي بريف تدريبي جديد لبراند خيالي بشكل وكالات الإعلان الكبيرة: الخلفية، المشكلة، الهدف، الجمهور، الإنسايت، الرسالة، النبرة، المطلوب، ومعايير النجاح. خليه مختلف عن: '+briefText().split('\n').slice(1,3).join('، '));$('#aiOut').scrollIntoView({block:'center'})};
 
@@ -1109,6 +1130,27 @@ if(waLink){store.set('zaid-walink',waLink);history.replaceState(null,'',location
 waLink=store.get('zaid-walink');
 const WA_DEFAULT={a:'',b:''};
 const waSaved=()=>{if(items.wa)return items.wa;const [a,b]=(waLink||'').split(',');return {a:a||WA_DEFAULT.a,b:b||WA_DEFAULT.b}};
+
+/* automatic send through CallMeBot; only the installed app can call it */
+const WK=store.get('zaid-wakeys')||{a:'',b:''};
+$('#auto-wa').hidden=!!window.claude;
+$('#wk1').value=WK.a;$('#wk2').value=WK.b;
+$('#wk1').onchange=$('#wk2').onchange=()=>{WK.a=$('#wk1').value.replace(/\D/g,'');WK.b=$('#wk2').value.replace(/\D/g,'');store.set('zaid-wakeys',WK)};
+const targets=()=>{const w=waSaved();return [[w.a,WK.a],[w.b,WK.b]].filter(([n,k])=>waNum(n)&&k)};
+async function sendAuto(text){
+  const t=targets();if(window.claude||!t.length)return false;
+  try{await Promise.all(t.map(([n,k])=>fetch('https://api.callmebot.com/whatsapp.php?'+new URLSearchParams({phone:'+'+waNum(n),text,apikey:k}),{mode:'no-cors'})));return true}
+  catch(e){return false}
+}
+$('#waTest').onclick=async()=>{$('#waStatus').textContent='بيبعت…';$('#waStatus').textContent=!targets().length?'حط المفتاح الأول.':await sendAuto(reportText())?'الطلب اتبعت. بص على الواتساب.':'ما اتبعتش، اتأكد من النت.'};
+let sending=false;
+async function checkSend(d){
+  if(!ready||sending||window.claude||!targets().length)return;
+  const day=minsNow(d)>=minsOf('23:50')?d:addD(d,-1),k=iso(day);
+  if(store.get('zaid-autosent')===k||!(list('d',k).length||items['stat-'+k]||items['day-'+k]))return;
+  sending=true;if(await sendAuto(reportText(day))){store.set('zaid-autosent',k);toast('طلب إرسال التقرير اتعمل، بص على الواتساب')}
+  setTimeout(()=>sending=false,60000);
+}
 
 render();tick();setInterval(tick,500);
 (async()=>{
