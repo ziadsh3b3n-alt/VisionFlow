@@ -172,6 +172,7 @@ body{padding-bottom:64px}
 .msg{max-width:85%;padding:10px 12px;border-radius:16px;white-space:pre-wrap;line-height:1.7;overflow-wrap:anywhere}.msg.me{align-self:flex-start;background:var(--accent);color:#1a1210}.msg.bot{align-self:flex-end;background:rgba(255,255,255,.08)}
 #aiChips{flex-wrap:wrap;margin:8px 0}#aiChips .chip{background:none;font-size:13px}
 #apiKey{width:100%;box-sizing:border-box;margin:8px 0;direction:ltr;background:var(--bg);color:inherit;border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:10px}
+#rvForm input{flex:1;min-width:0}
 </style></head><body>
 
 <div class="wrap">
@@ -189,6 +190,9 @@ body{padding-bottom:64px}
     <input type="password" id="apiKey" autocomplete="off" placeholder="مفتاح API" aria-label="مفتاح API">
     <div class="mute">اعمله من <a href="https://console.anthropic.com/" target="_blank" rel="noopener">console.anthropic.com</a>. الاستخدام بفلوس، وهو منفصل عن اشتراك Claude. المفتاح بيتحفظ على الجهاز ده بس، ما تبعتوش لحد.</div></details>
    <a class="chip" id="aiOpen" href="https://claude.ai/new" target="_blank" rel="noopener" hidden>افتح Claude</a><div class="mute" id="aiNote"></div></section>
+  <section class="card"><h3>مقاسات سريعة</h3><ul>
+   <li><span class="t">بوست إنستجرام</span><b dir="ltr">1080×1350</b></li><li><span class="t">بوست مربع</span><b dir="ltr">1080×1080</b></li><li><span class="t">ستوري وريلز</span><b dir="ltr">1080×1920</b></li><li><span class="t">صورة لينك فيسبوك</span><b dir="ltr">1200×630</b></li><li><span class="t">غلاف يوتيوب المصغر</span><b dir="ltr">1280×720</b></li><li><span class="t">A4 طباعة 300dpi</span><b dir="ltr">2480×3508</b></li></ul><div class="mute">في الطباعة سيب Bleed حوالي 3 مم، وأكده مع المطبعة.</div></section>
+  <section class="card"><h3>قبل ما تسلّم التصميم</h3><ul id="qa"></ul><button type="button" id="qaReset">تصميم جديد</button></section>
   <section class="card"><h3>مواقع وشركات إعلان</h3><div class="row" id="links"></div></section>
  </div>
  <dialog id="linesDlg"><form method="dialog" id="linesForm"><h3 id="linesHead"></h3><textarea id="linesText" rows="8" aria-label="القايمة"></textarea><div class="row mid"><button class="on">احفظ</button><button type="button" id="linesCancel">إلغاء</button></div></form></dialog>
@@ -217,6 +221,9 @@ body{padding-bottom:64px}
   <div class="mute">بعد 12 بالليل بفكّرك، وتدوس "ابعت" وبعدين إرسال في واتساب.</div>
   <label class="row mute">يظهرلي لوحده الساعة <input type="time" id="hTime" value="22:30"></label></section>
  <section class="card" id="subs" style="margin-top:14px" hidden><div class="row between"><h3>ذاكرت إيه النهارده؟</h3><button id="subEdit">✎ المواد</button></div><ul id="subList"></ul><div class="mute">الساعة 9 بالليل هسألك عن اللي ناقص.</div></section>
+ <section class="card" id="review" style="margin-top:14px" hidden><h3>المراجعة</h3>
+  <form id="rvForm" class="row"><input id="rvText" placeholder="ذاكرت درس إيه؟" aria-label="اسم الدرس"><button class="on">ضيف</button></form>
+  <ul id="rvList"></ul><div class="mute">هفكّرك تراجعه بعد يوم، و3 أيام، وأسبوع، وأسبوعين.</div></section>
  <section class="card" id="pray" style="margin-top:14px" hidden><h3>مواقيت الصلاة</h3>
   <div class="prays" id="prays"></div>
   <div class="row" style="margin-top:10px"><label class="row mute">المدينة <select id="city"></select></label><label class="row"><input type="checkbox" id="pOn" checked> اقفل الشاشة وقت الصلاة</label><label class="row mute"><input type="number" id="pMin" min="1" max="30" value="7"> دقيقة</label></div>
@@ -410,7 +417,7 @@ function render(){
   const plan=view==='w'||view==='m';
   $('.grid').hidden=!(view==='d'||plan);$('.top').hidden=$('#focusExtra').hidden=view!=='t';
   $('#seg').hidden=!plan;
-  $('#screen').textContent={d:'اليوم',t:'التركيز',w:'خطة الأسبوع',m:'خطة الشهر',f:'الفلوس',b:'البزنس',g:'الكورس',i:'إلهام'}[view];$('#fillPlan').hidden=!(view==='w'||view==='m');$('#insp').hidden=view!=='i';$('#aiFab').hidden=view==='i';if(view==='i')renderInsp();$('#subs').hidden=view!=='d';$('#hero').hidden=$('#harvest').hidden=$('#zekr').hidden=$('#pray').hidden=$('#agenda').hidden=view!=='d';renderHero();
+  $('#screen').textContent={d:'اليوم',t:'التركيز',w:'خطة الأسبوع',m:'خطة الشهر',f:'الفلوس',b:'البزنس',g:'الكورس',i:'إلهام'}[view];$('#fillPlan').hidden=!(view==='w'||view==='m');$('#insp').hidden=view!=='i';$('#aiFab').hidden=view==='i';if(view==='i')renderInsp();$('#subs').hidden=$('#review').hidden=view!=='d';$('#hero').hidden=$('#harvest').hidden=$('#zekr').hidden=$('#pray').hidden=$('#agenda').hidden=view!=='d';renderHero();
   document.querySelectorAll('#seg button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
   $('#biz').hidden=view!=='b';if(view==='b')renderBiz();
   $('#datebar').hidden=!['d','w','m','f'].includes(view);$('#grow').hidden=view!=='g';
@@ -922,7 +929,7 @@ function tick(){
   checkHarvest(d);
   checkPrayer(d);
   checkAgenda(d);
-  renderSubs();renderWa();checkMidnight(d);checkNight(d);checkPending(d);checkSend(d);checkWords(d);
+  renderSubs();renderReview();renderWa();checkMidnight(d);checkNight(d);checkPending(d);checkSend(d);checkWords(d);
   if(T.end){
     T.left=Math.max(0,Math.round((T.end-Date.now())/1000));
     if(!T.left&&ready){
@@ -1007,7 +1014,7 @@ function reportText(d=repDay()){
   const subs=subjects().map(n=>(log.subs[n]?'✅ ':'❌ ')+n+(!log.subs[n]&&log.why[n]?' ('+log.why[n]+')':''));
   return ['*Ziad’s System*','تقرير إنجازات '+fmt(d,{weekday:'long',day:'numeric',month:'long'}),'',
     'المهام: '+done.length+' من '+tasks.length,...done.map(x=>'✅ '+x.text),...left.map(x=>'⬜ '+x.text),'',
-    'المذاكرة: '+Math.floor(m/60)+' س '+(m%60)+' د',...subs,'تدريب الأرت دايركشن: '+trainDay(d)+' من 3'].join('\n');
+    'المذاكرة: '+Math.floor(m/60)+' س '+(m%60)+' د',...subs,'تدريب الأرت دايركشن: '+trainDay(d)+' من 3',...Object.values(items).filter(x=>x.scope==='habit'&&(x.days||[]).includes(k)).map(x=>'✅ عادة: '+x.text),'',...(pending(d).length?['*اللي ناقصك*',...pending(d).map(x=>'⚠️ '+x)]:['مفيش حاجة ناقصة 👏'])].join('\n');
 }
 let waSig='';
 function renderWa(){
@@ -1115,16 +1122,22 @@ function pending(d){
   const t=list('d',k).filter(x=>!x.done);if(t.length)out.push('مهام: '+t.map(x=>x.text).join('، '));
   const sub=subjects().filter(n=>!log.subs[n]);if(sub.length)out.push('مذاكرة: '+sub.join('، '));
   const h=Object.values(items).filter(x=>x.scope==='habit'&&!(x.days||[]).includes(k));if(h.length)out.push('عادات: '+h.map(x=>x.text).join('، '));
+  const miss=Object.values(items).filter(x=>x.scope==='al'&&x.lesson!=null&&(x.days.length?x.on&&x.days.includes(d.getDay()):x.date===k)&&!items['lesson-'+x.lesson]?.done&&(k<iso(new Date())||minsNow(new Date())>=minsOf(x.time)));
+  if(miss.length)out.push('محاضرات ما اتعلمتش: '+miss.map(x=>x.title).join('، '));
+  const rv=dueReviews(k);if(rv.length)out.push('مراجعة: '+rv.map(x=>x.v.text).join('، '));
+  const cl=Object.values(items).filter(x=>x.scope==='client'&&x.stage<4&&x.due&&x.due<=k);if(cl.length)out.push('تسليم عملاء: '+cl.map(x=>x.name).join('، '));
   if(trainDay(d)<3)out.push('تدريب الأرت دايركشن: فاضل '+(3-trainDay(d)));
   return out;
 }
-function alarmUser(text){view='d';cur=new Date();render();notify(text);ring(text)}
+function alarmUser(text){view='d';cur=new Date();render();notify(text);ring(text);sendAuto('*Ziad’s System*\n'+text)}
 function checkPending(d){
   if(!ready||document.querySelector('dialog[open]'))return;
   const k=iso(d),now=minsNow(d);let told=store.get('zaid-warned');if(told?.day!==k)told={day:k,ids:[]};
   const mark=id=>{told.ids.push(id);store.set('zaid-warned',told)};
   const late=Object.entries(items).find(([id,x])=>x.scope==='d'&&x.key===k&&!x.done&&x.time&&now-minsOf(x.time)>=30&&!told.ids.includes(id));
   if(late){mark(late[0]);alarmUser('⚠️ لسه ما خلصتش: '+late[1].text+' (ميعادها '+late[1].time+')');return}
+  const les=Object.entries(items).find(([id,x])=>x.scope==='al'&&x.lesson!=null&&(x.days.length?x.on&&x.days.includes(d.getDay()):x.date===k)&&!items['lesson-'+x.lesson]?.done&&now-minsOf(x.time)>=60&&!told.ids.includes(id));
+  if(les){mark(les[0]);alarmUser('⚠️ نسيت المحاضرة؟ '+les[1].title+' (ميعادها '+les[1].time+')');return}
   const slot=WARN.filter(t=>now>=minsOf(t)).pop();
   if(!slot||told.ids.includes(slot))return;
   mark(slot);const left=pending(d);if(left.length)alarmUser('⚠️ لسه ناقصك · '+left.join(' · '));
@@ -1191,6 +1204,7 @@ $('#dpMake').onclick=async()=>{
     const css={h1:'font:800 32px Alexandria,Tahoma;color:#c2412a;margin:0 0 8px',h2:'font:800 21px Alexandria,Tahoma;margin:24px 0 8px;border-bottom:2px solid #c2412a;padding-bottom:4px',p:'margin:5px 0;font-size:15px;overflow-wrap:anywhere'};
     const newPage=()=>{const pg=el('div',{dir:'rtl'});pg.style.cssText="position:fixed;left:-9999px;top:0;width:794px;height:1123px;padding:56px;box-sizing:border-box;background:#fff;color:#171a33;font:15px/1.7 'IBM Plex Sans Arabic',Tahoma,sans-serif;overflow:hidden";document.body.append(pg);pages.push(pg);return pg};
     let page=newPage();
+    const logo=el('img',{src:'icon-192.png',alt:''});logo.style.cssText='width:84px;height:84px;border-radius:18px;display:block;margin:0 0 12px';page.append(logo);await logo.decode().catch(()=>logo.remove());
     for(const [tag,text] of blocks){const n=el(tag,{textContent:text});n.style.cssText=css[tag];page.append(n);if(n.offsetTop+n.offsetHeight>1067){page=newPage();page.append(n)}}
     await document.fonts?.ready;
     const pdf=new window.jspdf.jsPDF({unit:'pt',format:'a4'});
@@ -1202,6 +1216,32 @@ $('#dpMake').onclick=async()=>{
   finally{pages.forEach(p=>p.remove());b.disabled=false}
 };
 $('#dpShare').onclick=()=>navigator.share({files:[dayFile],title:'Ziad’s System'}).catch(()=>{});
+
+/* spaced review of what was studied */
+const STEPS=[1,3,7,14];
+function dueReviews(k){
+  return Object.entries(items).filter(([,x])=>x.scope==='review').map(([id,v])=>{
+    const step=STEPS.find(n=>!v.done.includes(n)&&iso(addD(new Date(v.start+'T12:00'),n))<=k);return step?{id,v,step}:null}).filter(Boolean);
+}
+let rvSig='';
+function renderReview(){
+  const k=iso(new Date()),due=dueReviews(k),all=Object.values(items).filter(x=>x.scope==='review').length,sig=JSON.stringify([due,all,ready]);
+  if(sig===rvSig)return;rvSig=sig;
+  $('#rvList').replaceChildren(...(due.length?due.map(({id,v,step})=>{
+    const c=el('input',{type:'checkbox',ariaLabel:'راجعت '+v.text,onchange:()=>{save(id,{...v,done:[...v.done,...STEPS.filter(n=>n<=step&&!v.done.includes(n))]});finished('مراجعة '+v.text)}});
+    return el('li',{},c,el('span',{className:'t',textContent:v.text}),el('span',{className:'mute',textContent:'مراجعة يوم '+step}),el('button',{className:'ic',textContent:'✕',ariaLabel:'امسح '+v.text,onclick:()=>save(id,null)}));
+  }):[el('li',{className:'mute',textContent:all?'مفيش مراجعة مطلوبة النهارده.':'ضيف أول درس ذاكرته.'})]));
+}
+$('#rvForm').onsubmit=e=>{e.preventDefault();const text=$('#rvText').value.trim();if(!ready||!text)return;$('#rvText').value='';save(newId(),{scope:'review',text,start:iso(new Date()),done:[],at:Date.now()})};
+
+/* checklist before handing a design over */
+const QA=['الرسالة بتتفهم في 3 ثواني','مفيش غلط إملائي، والأسعار والتواريخ متراجعة','اللوجو واضح وحواليه مساحة','الكلام مقروء على شاشة موبايل صغيرة','المقاس وألوان الملف مناسبين (RGB للشاشة، CMYK للطباعة)','الصور والخطوط مسموح تستخدمها','حفظت الملف المفتوح باسم واضح'];
+function drawQa(){
+  const done=store.get('zaid-qa')||[];
+  $('#qa').replaceChildren(...QA.map((t,i)=>{const c=el('input',{type:'checkbox',checked:done.includes(i),ariaLabel:t,onchange:()=>{store.set('zaid-qa',c.checked?[...done,i]:done.filter(n=>n!==i));drawQa()}});
+    return el('li',{className:done.includes(i)?'done':''},c,el('span',{className:'t',textContent:t}))}));
+}
+$('#qaReset').onclick=()=>{store.set('zaid-qa',[]);drawQa()};drawQa();
 
 render();tick();setInterval(tick,500);
 (async()=>{
