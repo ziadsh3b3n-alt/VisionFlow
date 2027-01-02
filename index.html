@@ -207,12 +207,14 @@ body{padding-bottom:64px}
  <section class="card" id="harvest" style="margin-top:14px" hidden><div class="row between"><h3>حصاد اليوم</h3><span class="mute" id="hScore"></span></div>
   <div class="bar"><i id="hFill"></i></div><ul id="hList"></ul><p class="mute" id="hMsg"></p>
   <h3 style="margin-top:14px">ابعت التقرير على الواتساب</h3>
-  <div class="wa"><input type="tel" id="wa1" inputmode="tel" placeholder="الرقم الأول" aria-label="رقم الواتساب الأول"><a class="chip" id="waGo1" target="_blank" rel="noopener" hidden>ابعت</a><input type="tel" id="wa2" inputmode="tel" placeholder="الرقم التاني" aria-label="رقم الواتساب التاني"><a class="chip" id="waGo2" target="_blank" rel="noopener" hidden>ابعت</a></div>
-  <div id="auto-wa" hidden><h3 style="margin-top:12px">إرسال تلقائي للرقمين</h3>
+  <div class="row"><a class="chip" id="waGo1" target="_blank" rel="noopener" hidden>ابعت للرقم الأول</a><a class="chip" id="waGo2" target="_blank" rel="noopener" hidden>ابعت للرقم التاني</a></div>
+  <div id="dayPdf" hidden><div class="row" style="margin-top:10px"><button type="button" class="on" id="dpMake">تقرير اليوم PDF</button><button type="button" id="dpShare" hidden>شارك الـPDF</button></div><div class="mute" id="dpMsg"></div></div>
+  <details class="more"><summary>⚙ أرقام التقرير</summary><div class="wa"><input type="password" id="wa1" inputmode="tel" autocomplete="off" placeholder="الرقم الأول" aria-label="رقم الواتساب الأول"><span></span><input type="password" id="wa2" inputmode="tel" autocomplete="off" placeholder="الرقم التاني" aria-label="رقم الواتساب التاني"><span></span></div></details>
+  <details class="more" id="auto-wa" hidden><summary>⚙ الإرسال التلقائي</summary>
    <div class="wa"><input id="wk1" inputmode="numeric" placeholder="مفتاح الرقم الأول" aria-label="مفتاح الرقم الأول"><span></span><input id="wk2" inputmode="numeric" placeholder="مفتاح الرقم التاني" aria-label="مفتاح الرقم التاني"><span></span></div>
    <div class="mute">من كل رقم: احفظ <b dir="ltr">+34 684 783 347</b> وابعتله على واتساب <b dir="ltr">I allow callmebot to send me messages</b> وحط المفتاح اللي يرد بيه هنا. التقرير هيعدّي على خدمة CallMeBot.</div>
-   <button type="button" id="waTest">جرّب الإرسال دلوقتي</button> <span class="mute" id="waStatus"></span></div>
-  <div class="mute">اكتب الرقمين مرة واحدة. بعد 12 بالليل بفكّرك، وتدوس "ابعت" وبعدين إرسال في واتساب.</div>
+   <button type="button" id="waTest">جرّب الإرسال دلوقتي</button> <span class="mute" id="waStatus"></span></details>
+  <div class="mute">بعد 12 بالليل بفكّرك، وتدوس "ابعت" وبعدين إرسال في واتساب.</div>
   <label class="row mute">يظهرلي لوحده الساعة <input type="time" id="hTime" value="22:30"></label></section>
  <section class="card" id="subs" style="margin-top:14px" hidden><div class="row between"><h3>ذاكرت إيه النهارده؟</h3><button id="subEdit">✎ المواد</button></div><ul id="subList"></ul><div class="mute">الساعة 9 بالليل هسألك عن اللي ناقص.</div></section>
  <section class="card" id="pray" style="margin-top:14px" hidden><h3>مواقيت الصلاة</h3>
@@ -1171,6 +1173,35 @@ $('#apiKey').value=apiKey();
 const keyNote=()=>{if(!window.claude)$('#aiNote').textContent=apiKey()?'بيرد عليك Claude من جوه التطبيق.':'من غير مفتاح، السؤال بيتنسخ وتلزقه في Claude.'};
 $('#apiKey').onchange=()=>{store.set('zaid-apikey',$('#apiKey').value.trim());sampler=apiKey()?viaKey:null;$('#aiOpen').hidden=true;keyNote()};
 if(!window.claude){if(apiKey())sampler=viaKey;setTimeout(keyNote,0)}
+
+/* one-day PDF: what got done and what is still missing */
+$('#dayPdf').hidden=!!window.claude;
+let dayFile=null;
+$('#dpMake').onclick=async()=>{
+  const b=$('#dpMake');if(!ready||b.disabled)return;b.disabled=true;$('#dpShare').hidden=true;$('#dpMsg').textContent='بجهز التقرير…';
+  const pages=[];
+  try{
+    await Promise.all(LIBS.map(load));
+    const d=repDay(),k=iso(d),tasks=list('d',k),log=dayLog(k),m=items['stat-'+k]?.min||0,habits=Object.values(items).filter(x=>x.scope==='habit');
+    const blocks=[['h1','Ziad’s System'],['p','تقرير يوم '+fmt(d,{weekday:'long',day:'numeric',month:'long',year:'numeric'})],['p','مذاكرة: '+Math.floor(m/60)+' ساعة و'+(m%60)+' دقيقة   ·   مهام: '+tasks.filter(x=>x.done).length+' من '+tasks.length]];
+    const section=(title,rows,empty)=>blocks.push(['h2',title],...(rows.length?rows:[empty]).map(r=>['p','• '+r]));
+    section('اللي عملته',[...tasks.filter(x=>x.done).map(x=>x.text),...subjects().filter(n=>log.subs[n]).map(n=>'مذاكرة '+n),...habits.filter(x=>(x.days||[]).includes(k)).map(x=>'عادة: '+x.text),...(trainDay(d)?['تدريب الأرت دايركشن: '+trainDay(d)+' من 3']:[])],'لسه مفيش حاجة متعلّمة');
+    section('اللي ناقص',pending(d),'مفيش حاجة ناقصة');
+    const why=subjects().filter(n=>!log.subs[n]&&log.why[n]).map(n=>n+': '+log.why[n]);if(why.length)section('الأسباب',why,'');
+    const css={h1:'font:800 32px Alexandria,Tahoma;color:#c2412a;margin:0 0 8px',h2:'font:800 21px Alexandria,Tahoma;margin:24px 0 8px;border-bottom:2px solid #c2412a;padding-bottom:4px',p:'margin:5px 0;font-size:15px;overflow-wrap:anywhere'};
+    const newPage=()=>{const pg=el('div',{dir:'rtl'});pg.style.cssText="position:fixed;left:-9999px;top:0;width:794px;height:1123px;padding:56px;box-sizing:border-box;background:#fff;color:#171a33;font:15px/1.7 'IBM Plex Sans Arabic',Tahoma,sans-serif;overflow:hidden";document.body.append(pg);pages.push(pg);return pg};
+    let page=newPage();
+    for(const [tag,text] of blocks){const n=el(tag,{textContent:text});n.style.cssText=css[tag];page.append(n);if(n.offsetTop+n.offsetHeight>1067){page=newPage();page.append(n)}}
+    await document.fonts?.ready;
+    const pdf=new window.jspdf.jsPDF({unit:'pt',format:'a4'});
+    for(let i=0;i<pages.length;i++){const c=await window.html2canvas(pages[i],{scale:2,backgroundColor:'#fff'});if(i)pdf.addPage();pdf.addImage(c.toDataURL('image/jpeg',.92),'JPEG',0,0,595.28,841.89)}
+    dayFile=new File([pdf.output('blob')],'Ziad-report-'+k+'.pdf',{type:'application/pdf'});
+    if(navigator.canShare?.({files:[dayFile]})){$('#dpShare').hidden=false;$('#dpMsg').textContent='التقرير جاهز، دوس "شارك" واختار واتساب.'}
+    else{pdf.save(dayFile.name);$('#dpMsg').textContent='التقرير اتنزل على الجهاز.'}
+  }catch(e){$('#dpMsg').textContent='التقرير ما اتعملش. اتأكد من النت وجرّب تاني.'}
+  finally{pages.forEach(p=>p.remove());b.disabled=false}
+};
+$('#dpShare').onclick=()=>navigator.share({files:[dayFile],title:'Ziad’s System'}).catch(()=>{});
 
 render();tick();setInterval(tick,500);
 (async()=>{
