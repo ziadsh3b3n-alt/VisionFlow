@@ -165,6 +165,9 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 .pre{white-space:pre-wrap;line-height:1.8}#aiQ,#linesText{width:100%;box-sizing:border-box;background:var(--bg);color:inherit;border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:10px;font:inherit;margin-bottom:8px}
 .wa{display:grid;grid-template-columns:1fr auto;gap:8px;margin:8px 0}.wa input{min-width:0;direction:ltr}
 @media (prefers-reduced-motion:reduce){.party i{display:none}.party .tick{animation:none}}
+#aiFab{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:10;border-radius:999px;padding:12px 16px;background:var(--accent);color:#1a1210;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.45)}
+@media(min-width:960px){#aiFab{bottom:20px}}
+body{padding-bottom:64px}
 </style></head><body>
 
 <div class="wrap">
@@ -180,6 +183,7 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
   <section class="card"><h3>مواقع وشركات إعلان</h3><div class="row" id="links"></div></section>
  </div>
  <dialog id="linesDlg"><form method="dialog" id="linesForm"><h3 id="linesHead"></h3><textarea id="linesText" rows="8" aria-label="القايمة"></textarea><div class="row mid"><button class="on">احفظ</button><button type="button" id="linesCancel">إلغاء</button></div></form></dialog>
+ <button type="button" id="aiFab">✨ المساعد</button>
  <div id="toast" role="status" hidden>صلِّ على النبي</div>
  <div class="row between card" id="remind" style="margin-top:14px" hidden><span id="remindText"></span><button id="remindBtn" class="on">حمّل التقرير PDF</button></div>
 
@@ -903,7 +907,7 @@ function tick(){
   checkHarvest(d);
   checkPrayer(d);
   checkAgenda(d);
-  renderSubs();renderWa();checkMidnight(d);checkNight(d);checkWords(d);
+  renderSubs();renderWa();checkMidnight(d);checkNight(d);checkPending(d);checkWords(d);
   if(T.end){
     T.left=Math.max(0,Math.round((T.end-Date.now())/1000));
     if(!T.left&&ready){
@@ -992,7 +996,7 @@ function reportText(){
 }
 let waSig='';
 function renderWa(){
-  const w=items.wa||{},nums=[w.a,w.b],text=reportText(),sig=JSON.stringify([nums,text,ready]);
+  const w=waSaved(),nums=[w.a,w.b],text=reportText(),sig=JSON.stringify([nums,text,ready]);
   if(sig===waSig)return;waSig=sig;
   [['#wa1','#waGo1',nums[0]],['#wa2','#waGo2',nums[1]]].forEach(([i,a,v])=>{
     if(document.activeElement!==$(i))$(i).value=v||'';
@@ -1075,6 +1079,36 @@ async function askAI(q){
 }
 $('#aiForm').onsubmit=e=>{e.preventDefault();askAI($('#aiQ').value.trim())};
 $('#aiBrief').onclick=()=>{askAI('اعملي بريف تدريبي جديد لبراند خيالي بشكل وكالات الإعلان الكبيرة: الخلفية، المشكلة، الهدف، الجمهور، الإنسايت، الرسالة، النبرة، المطلوب، ومعايير النجاح. خليه مختلف عن: '+briefText().split('\n').slice(1,3).join('، '));$('#aiOut').scrollIntoView({block:'center'})};
+
+/* warnings for what is still not done */
+const WARN=['18:00','22:00'];
+function pending(d){
+  const k=iso(d),log=dayLog(k),out=[];
+  const t=list('d',k).filter(x=>!x.done);if(t.length)out.push('مهام: '+t.map(x=>x.text).join('، '));
+  const sub=subjects().filter(n=>!log.subs[n]);if(sub.length)out.push('مذاكرة: '+sub.join('، '));
+  const h=Object.values(items).filter(x=>x.scope==='habit'&&!(x.days||[]).includes(k));if(h.length)out.push('عادات: '+h.map(x=>x.text).join('، '));
+  if(trainDay(d)<3)out.push('تدريب الأرت دايركشن: فاضل '+(3-trainDay(d)));
+  return out;
+}
+function alarmUser(text){view='d';cur=new Date();render();notify(text);ring(text)}
+function checkPending(d){
+  if(!ready||document.querySelector('dialog[open]'))return;
+  const k=iso(d),now=minsNow(d);let told=store.get('zaid-warned');if(told?.day!==k)told={day:k,ids:[]};
+  const mark=id=>{told.ids.push(id);store.set('zaid-warned',told)};
+  const late=Object.entries(items).find(([id,x])=>x.scope==='d'&&x.key===k&&!x.done&&x.time&&now-minsOf(x.time)>=30&&!told.ids.includes(id));
+  if(late){mark(late[0]);alarmUser('⚠️ لسه ما خلصتش: '+late[1].text+' (ميعادها '+late[1].time+')');return}
+  const slot=WARN.filter(t=>now>=minsOf(t)).pop();
+  if(!slot||told.ids.includes(slot))return;
+  mark(slot);const left=pending(d);if(left.length)alarmUser('⚠️ لسه ناقصك · '+left.join(' · '));
+}
+$('#aiFab').onclick=()=>{view='i';render();$('#ai').scrollIntoView();$('#aiQ').focus({preventScroll:true})};
+
+/* numbers can arrive once through a private link: #wa=first,second */
+let waLink=/^#wa=([\d,]+)$/.exec(location.hash)?.[1];
+if(waLink){store.set('zaid-walink',waLink);history.replaceState(null,'',location.pathname)}
+waLink=store.get('zaid-walink');
+const WA_DEFAULT={a:'',b:''};
+const waSaved=()=>{if(items.wa)return items.wa;const [a,b]=(waLink||'').split(',');return {a:a||WA_DEFAULT.a,b:b||WA_DEFAULT.b}};
 
 render();tick();setInterval(tick,500);
 (async()=>{
