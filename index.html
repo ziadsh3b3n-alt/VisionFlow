@@ -190,6 +190,7 @@ body{padding-bottom:64px}
     <input type="password" id="apiKey" autocomplete="off" placeholder="مفتاح API" aria-label="مفتاح API">
     <div class="mute">اعمله من <a href="https://console.anthropic.com/" target="_blank" rel="noopener">console.anthropic.com</a>. الاستخدام بفلوس، وهو منفصل عن اشتراك Claude. المفتاح بيتحفظ على الجهاز ده بس، ما تبعتوش لحد.</div></details>
    <a class="chip" id="aiOpen" href="https://claude.ai/new" target="_blank" rel="noopener" hidden>افتح Claude</a><div class="mute" id="aiNote"></div></section>
+  <section class="card"><h3>كورسات مجانية تفيدك</h3><ul id="courses"></ul></section>
   <section class="card"><h3>مقاسات سريعة</h3><ul>
    <li><span class="t">بوست إنستجرام</span><b dir="ltr">1080×1350</b></li><li><span class="t">بوست مربع</span><b dir="ltr">1080×1080</b></li><li><span class="t">ستوري وريلز</span><b dir="ltr">1080×1920</b></li><li><span class="t">صورة لينك فيسبوك</span><b dir="ltr">1200×630</b></li><li><span class="t">غلاف يوتيوب المصغر</span><b dir="ltr">1280×720</b></li><li><span class="t">A4 طباعة 300dpi</span><b dir="ltr">2480×3508</b></li></ul><div class="mute">في الطباعة سيب Bleed حوالي 3 مم، وأكده مع المطبعة.</div></section>
   <section class="card"><h3>قبل ما تسلّم التصميم</h3><ul id="qa"></ul><button type="button" id="qaReset">تصميم جديد</button></section>
@@ -301,7 +302,7 @@ body{padding-bottom:64px}
     <button id="carry" hidden style="margin-top:10px"></button>
    </section>
    <section class="card" id="sched"><h3>تقسيمة يومي</h3><div class="mute">بلوكات ثابتة كل يوم، والأهم الأول.</div><ul id="blocks"></ul>
-    <button id="tpl" style="margin-top:10px">حط جدول مصمم البزنس</button>
+    <button id="tpl" style="margin-top:10px">حط جدول يومي</button>
     <details class="more"><summary>＋ ضيف ميعاد</summary><form id="addBlock"><input type="time" id="bTime" aria-label="الساعة" required><input type="text" id="bText" placeholder="هتعمل إيه في الوقت ده؟" aria-label="النشاط" maxlength="120" required><button>ضيف</button></form></details></section>
    <section class="card" id="cal" hidden></section>
    <section class="card" id="report" hidden><h3>تقرير الشهر PDF</h3><div class="mute">المهام اللي خلصتها، وشغل العملاء، وساعات المذاكرة، وأفكارك.</div>
@@ -643,7 +644,8 @@ function renderHero(){
 }
 
 /* daily time blocks */
-const TPL=[['06:45','صحيان وحركة وفطار'],['07:30','مذاكرة: الساعة الأولى'],['08:30','بريك ربع ساعة'],['08:45','مذاكرة: الساعة التانية'],['09:45','بريك ربع ساعة'],['10:00','مذاكرة: الساعة التالتة'],['11:00','أهم شغل إبداعي'],['12:20','غدا وراحة'],['13:00','شغل العملاء'],['15:10','بيع ومتابعة وتسليمات'],['16:15','تدريب الأرت دايركشن'],['17:30','رياضة أو مشي'],['18:50','كورس وقراءة'],['20:00','عيلة ووقت حر'],['22:30','حصاد اليوم وتجهيز بكرة'],['23:00','نوم']];
+const TPL=[["07:00","صحيان وحركة وفطار"],["07:45","إنجليزي: قواعد"],["08:45","بريك ربع ساعة"],["09:00","أحياء: مذاكرة"],["10:30","بريك ربع ساعة"],["10:45","أحياء: حل أسئلة"],["11:45","بريك وتجهيز للصلاة"],["12:00","الظهر والغدا"],["13:00","إنجليزي: حفظ كلمات"],["13:30","كورس جرافيك"],["14:45","العصر وراحة"],["15:15","تطبيق على الكورس وشغل تصميم"],["17:00","المغرب وراحة"],["17:45","مراجعة الكلمات والأحياء"],["18:30","العشا وراحة"],["19:00","شغل العملاء والبزنس"],["20:30","وقت حر مع الأهل والصحاب"],["22:00","تقرير اليوم وتجهيز بكرة"],["23:00","نوم"]];
+const OLD_TPL=[['06:45','صحيان وحركة وفطار'],['07:30','مذاكرة: الساعة الأولى'],['08:30','بريك ربع ساعة'],['08:45','مذاكرة: الساعة التانية'],['09:45','بريك ربع ساعة'],['10:00','مذاكرة: الساعة التالتة'],['11:00','أهم شغل إبداعي'],['12:20','غدا وراحة'],['13:00','شغل العملاء'],['15:10','بيع ومتابعة وتسليمات'],['16:15','تدريب الأرت دايركشن'],['17:30','رياضة أو مشي'],['18:50','كورس وقراءة'],['20:00','عيلة ووقت حر'],['22:30','حصاد اليوم وتجهيز بكرة'],['23:00','نوم']];
 let blockSig='';
 function renderBlocks(){
   const a=Object.entries(items).filter(([,x])=>x.scope==='block').sort((x,y)=>x[1].start.localeCompare(y[1].start));
@@ -657,7 +659,7 @@ function renderBlocks(){
 }
 $('#tpl').onclick=()=>{const b=$('#tpl'),old=Object.keys(items).filter(id=>items[id].scope==='block');
   if(old.length&&!b.dataset.sure){b.dataset.sure=1;b.textContent='هيمسح الجدول الحالي، دوس تاني للتأكيد';return}
-  delete b.dataset.sure;b.textContent='حط جدول مصمم البزنس';
+  delete b.dataset.sure;b.textContent='حط جدول يومي';
   old.forEach(id=>save(id,null));TPL.forEach(([start,text],i)=>save('pro-'+i,{scope:'block',start,text,at:Date.now()}))};
 $('#addBlock').onsubmit=e=>{e.preventDefault();const start=$('#bTime').value,text=$('#bText').value.trim();if(!ready||!start||!text)return;$('#bTime').value='';$('#bText').value='';save(newId(),{scope:'block',start,text,at:Date.now()})};
 
@@ -868,7 +870,7 @@ function checkAgenda(d){
   const all=agendaItems(d),t=pad(d.getHours())+':'+pad(d.getMinutes()),next=all.filter(x=>x.time>t).slice(0,4),cur=all.filter(x=>x.time<=t&&x.kind!=='صلاة').pop();
   const rows=[...(cur?[{...cur,now:true}]:[]),...next],sig=JSON.stringify(rows);
   if(sig!==agSig){agSig=sig;
-    $('#agendaList').replaceChildren(...(rows.length?rows.map(x=>el('li',{className:x.now?'now':''},el('b',{className:'h',textContent:x.time}),el('span',{className:'t',textContent:x.text}),el('span',{className:'mute',textContent:x.now?'دلوقتي':x.kind}))):[el('li',{className:'mute',textContent:'مفيش حاجة تانية النهارده. دوس "حط جدول مصمم البزنس" لو الجدول فاضي.'})]));}
+    $('#agendaList').replaceChildren(...(rows.length?rows.map(x=>el('li',{className:x.now?'now':''},el('b',{className:'h',textContent:x.time}),el('span',{className:'t',textContent:x.text}),el('span',{className:'mute',textContent:x.now?'دلوقتي':x.kind}))):[el('li',{className:'mute',textContent:'مفيش حاجة تانية النهارده. دوس "حط جدول يومي" لو الجدول فاضي.'})]));}
   /* prayers and alarms already ring on their own */
   for(const x of all){if(x.al||x.time!==t)continue;const stamp=iso(d)+t+x.text;if(told===stamp)continue;told=stamp;store.set('zaid-told',stamp);notify('دلوقتي: '+x.text);beep()}
 }
@@ -929,7 +931,7 @@ function tick(){
   checkHarvest(d);
   checkPrayer(d);
   checkAgenda(d);
-  renderSubs();renderReview();renderWa();checkMidnight(d);checkNight(d);checkPending(d);checkSend(d);checkWords(d);
+  renderSubs();renderReview();renderWa();checkMidnight(d);checkNight(d);checkPending(d);checkCourse(d);checkPlan();checkSend(d);checkWords(d);
   if(T.end){
     T.left=Math.max(0,Math.round((T.end-Date.now())/1000));
     if(!T.left&&ready){
@@ -966,7 +968,7 @@ function finished(text){
 
 /* subjects and "why not?" */
 const REASONS=['','تعب','مشغول','نسيت','كسل','ظرف طارئ'];
-const subjects=()=>items.subjects?.list||['أرت دايركشن','أحياء'];
+const subjects=()=>items.subjects?.list||['قواعد إنجليزي','حفظ كلمات','أحياء: مذاكرة','أحياء: حل','كورس جرافيك'];
 const dayLog=k=>items['day-'+k]||{scope:'daylog',key:k,subs:{},why:{}};
 let subSig='';
 function renderSubs(){
@@ -1242,6 +1244,26 @@ function drawQa(){
     return el('li',{className:done.includes(i)?'done':''},c,el('span',{className:'t',textContent:t}))}));
 }
 $('#qaReset').onclick=()=>{store.set('zaid-qa',[]);drawQa()};drawQa();
+
+/* free courses worth taking, one suggestion a day before the course slot */
+const COURSES=[['إدراك: تصميم الجرافيك (عربي)','أساسيات التكوين والألوان والخطوط','https://courses.edraak.org/courses/course-v1:Edraak+GD101+T1_2108/course/'],
+ ['OpenLearn: Design thinking','توليد الأفكار وحل المشكلة بالتصميم','https://www.open.edu/openlearn/science-maths-technology/design-innovation/design-thinking/content-section-0'],
+ ['HP LIFE: Design Thinking','تفهم العميل قبل ما تصمم','https://www.life-global.org/course/16-design-thinking'],
+ ['HP LIFE: Social Media Marketing','حملات السوشيال اللي بتتباع للعملاء','https://www.life-global.org/course/25-social-media-marketing']];
+$('#courses').replaceChildren(...COURSES.map(([name,why,url])=>el('li',{},el('span',{className:'t'},el('div',{textContent:name,dir:'auto'}),el('div',{className:'mute',textContent:'هيفيدك في: '+why})),link('افتح',url))));
+function checkCourse(d){
+  const k=iso(d);
+  if(!ready||minsNow(d)<minsOf('13:25')||store.get('zaid-course')===k||document.querySelector('dialog[open]'))return;
+  store.set('zaid-course',k);const [name,why]=pick(COURSES,dayNo());nudge('كورس مقترح',name+' هيفيدك في: '+why);
+}
+/* move to the new day plan once, only if the old one was never edited */
+let planned=store.get('zaid-plan2');
+function checkPlan(){
+  if(!ready||planned)return;planned=true;store.set('zaid-plan2',true);
+  const old=Object.entries(items).filter(([,x])=>x.scope==='block');
+  if(!old.every(([id,x])=>OLD_TPL.some(([t,n],i)=>id==='pro-'+i&&t===x.start&&n===x.text)))return;
+  old.forEach(([id])=>save(id,null));TPL.forEach(([start,text],i)=>save('pro-'+i,{scope:'block',start,text,at:Date.now()}));
+}
 
 render();tick();setInterval(tick,500);
 (async()=>{
